@@ -248,15 +248,15 @@
     // Data: ISO country code, Czech name, number of thimbles
     const rows = [
       ["CZ", "Česká republika", 203],
-      ["TR", "Turecko", 39],
-      ["PL", "Polsko", 20],
-      ["GR", "Řecko", 18],
-      ["HR", "Chorvatsko", 15],
-      ["IT", "Itálie", 12],
+      ["TR", "Turecko", 38],
+      ["PL", "Polsko", 21],
+      ["GR", "Řecko", 14],
+      ["HR", "Chorvatsko", 13],
+      ["IT", "Itálie", 11],
+      ["ES", "Španělsko", 11],
       ["BG", "Bulharsko", 8],
       ["EG", "Egypt", 8],
       ["US", "USA", 8],
-      ["ES", "Španělsko", 7],
       ["AT", "Rakousko", 7],
       ["HU", "Maďarsko", 7],
       ["TN", "Tunisko", 4],
@@ -267,18 +267,20 @@
       ["MT", "Malta", 3],
       ["QA", "Katar", 3],
       ["BA", "Bosna a Hercegovina", 3],
+      ["SI", "Slovinsko", 3],
       ["MU", "Mauricius", 2],
       ["RO", "Rumunsko", 2],
-      ["SA", "Saudská Arábie", 2],
-      ["SI", "Slovinsko", 2],
       ["KE", "Keňa", 2],
       ["FI", "Finsko", 2],
       ["GB", "Velká Británie", 2],
       ["EE", "Estonsko", 2],
+      ["AE", "Spojené arabské emiráty", 2],
       ["NO", "Norsko", 1],
       ["LV", "Lotyšsko", 1],
       ["LT", "Litva", 1],
-      ["AU", "Austrálie", 1]
+      ["AU", "Austrálie", 1],
+      ["ME", "Černá Hora", 1],
+      ["FR", "Francie", 1]
     ].map(([id, name, count]) => ({ id, name, count })).sort((a, b) => b.count - a.count);
 
     // Color classes: Czechia has 5x more than anyone else, so an even scale would hide all other differences
@@ -307,10 +309,10 @@
 
     document.getElementById("summary").textContent = `${thimbles(total)} ze ${rows.length} států světa`;
 
-    // Share strip: four biggest countries + the rest
+    // Share strip: three biggest countries + the rest
     const strip = document.getElementById("strip");
-    const biggest = rows.slice(0, 4);
-    const rest = rows.slice(4);
+    const biggest = rows.slice(0, 3);
+    const rest = rows.slice(3);
     biggest.forEach(r => {
       const b = el("button");
       b.type = "button";

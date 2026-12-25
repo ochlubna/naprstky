@@ -308,14 +308,14 @@ Zadar,Chorvatsko,Croatia,TRUE
 ,Chorvatsko,Croatia,TRUE
 Krk,Chorvatsko,Croatia,TRUE
 Krk,Chorvatsko,Croatia,TRUE
-Krakoew,Chorvatsko,Croatia,TRUE
-Bled,Chorvatsko,Croatia,TRUE
+Krakoew,Polsko,Poland,TRUE
+Bled,Slovinsko,Slovenia,TRUE
 Pag,Chorvatsko,Croatia,TRUE
 Sardinie,Itálie,Italy,TRUE
 Sardinie,Itálie,Italy,TRUE
 Stromboli,Itálie,Italy,TRUE
 Bibione,Itálie,Italy,TRUE
-Bonifacio,Itálie,Italy,TRUE
+Bonifacio,Francie,France,TRUE
 Alghero,Itálie,Italy,TRUE
 Sicílie,Itálie,Italy,TRUE
 Florencie,Itálie,Italy,TRUE
@@ -380,9 +380,9 @@ Hintertux,Rakousko,Austria,TRUE
 ,Rumunsko,Romania,TRUE
 Rodos,Řecko,Greece,TRUE
 Thassos,Řecko,Greece,TRUE
-Mallorca,Řecko,Greece,TRUE
-Mallorca,Řecko,Greece,TRUE
-Mallorca,Řecko,Greece,TRUE
+Mallorca,Španělsko,Spain,TRUE
+Mallorca,Španělsko,Spain,TRUE
+Mallorca,Španělsko,Spain,TRUE
 Kos,Řecko,Greece,TRUE
 Kos,Řecko,Greece,TRUE
 Kos,Řecko,Greece,TRUE
@@ -394,10 +394,10 @@ Thassos,Řecko,Greece,TRUE
 Allonissos,Řecko,Greece,TRUE
 ,Řecko,Greece,TRUE
 Corfu,Řecko,Greece,TRUE
-Mallorka,Řecko,Greece,TRUE
+Mallorka,Španělsko,Spain,TRUE
 Pieria,Řecko,Greece,TRUE
-Dubaj,Saudská Arábie,Saudi Arabia,TRUE
-Dubaj,Saudská Arábie,Saudi Arabia,TRUE
+Dubaj,Spojené arabské emiráty,United Arab Emirates,TRUE
+Dubaj,Spojené arabské emiráty,United Arab Emirates,TRUE
 ,Slovensko,Slovakia,TRUE
 Žilina,Slovensko,Slovakia,TRUE
 Bratislava,Slovensko,Slovakia,TRUE
@@ -418,7 +418,7 @@ Alicante,Španělsko,Spain,TRUE
 ,Turecko,Turkey,TRUE
 ,Turecko,Turkey,TRUE
 ,Turecko,Turkey,TRUE
-Sutomore,Turecko,Turkey,TRUE
+Sutomore,Černá Hora,Montenegro,TRUE
 Belek,Turecko,Turkey,TRUE
 Side,Turecko,Turkey,TRUE
 Side,Turecko,Turkey,TRUE
