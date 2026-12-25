@@ -4,373 +4,562 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Náprstky</title>
-  <link rel="preconnect" href="https://cdn.plot.ly" crossorigin />
+  <meta name="description" content="Sbírka náprstků na mapě světa: kolik jich je z kterého státu." />
+  <meta name="theme-color" content="#14306f" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M18 14Q20 4 32 4t14 10l6 40q0 6-20 6T12 54z' fill='%231b4394'/%3E%3Cpath d='M12 50q20 7 40 0l.6 5Q51 60 32 60T11.4 55z' fill='%23e0a83a'/%3E%3C/svg%3E" />
   <style>
-    * { box-sizing: border-box; }
+    @font-face {
+      font-family: Literata; font-weight: 600; font-display: swap;
+      src: url(lib/literata-latin-600-normal.woff2) format("woff2");
+    }
+    @font-face {
+      font-family: Literata; font-weight: 600; font-display: swap;
+      src: url(lib/literata-latin-ext-600-normal.woff2) format("woff2");
+      unicode-range: U+0100-02FF, U+1E00-1EFF;
+    }
+
+    :root {
+      color-scheme: light;
+      --ink: #16203a;
+      --muted: #5a6275;
+      --line: #dfe2ea;
+      --cobalt: #14306f;
+      --gold: #e0a83a;
+      --land: #e8e6e1;
+      --gutter: max(1rem, env(safe-area-inset-left), env(safe-area-inset-right));
+    }
+    * { box-sizing: border-box; min-width: 0; }
     html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
     body {
       margin: 0;
-      color: #222;
+      color: var(--ink);
       background: #fff;
-      font-family: "Open Sans", Verdana, Arial, sans-serif;
+      font: 1rem/1.4 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
     }
-    h1 {
-      margin: 0;
-      text-align: center;
-      font: 400 1.75rem/1.2 Calibri, Carlito, "Segoe UI", Roboto, Arial, sans-serif;
-      color: #000;
+    button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+    :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+    /* Header */
+    header {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding: 0.75rem var(--gutter);
+      color: #fff;
+      background: var(--cobalt);
     }
-    h2 { margin: 0; text-align: center; font-size: 1rem; font-weight: 400; color: #444; }
-    footer { text-align: center; font-size: 0.8125rem; color: #595959; }
+    header svg { flex: none; width: 3rem; height: 3.5rem; }
+    h1 { margin: 0; font: 600 2rem/1.1 Literata, Georgia, serif; text-wrap: balance; }
+    header p { margin: 0.25rem 0 0; color: #d5dff5; }
+    h2 { margin: 0; font: 600 1.25rem/1.4 Literata, Georgia, serif; }
 
-    .panel { position: relative; min-width: 0; min-height: 0; }
-    .chart { width: 100%; min-width: 0; min-height: 0; }
-
-    /* Always show Plotly modebar, in the top left corner */
-    .modebar { opacity: 1 !important; }
-    .js-plotly-plot .plotly .modebar { left: 0 !important; right: auto !important; top: 0 !important; }
-
-    .views { display: flex; justify-content: center; gap: 0.5rem; margin-top: 0.5rem; }
-    .views button {
-      min-width: 5.5rem;
-      padding: 0.375rem 1rem;
-      border: 1px solid #767676;
-      border-radius: 999px;
-      background: #fff;
-      color: #222;
-      font: inherit;
+    /* Share strip */
+    .share { padding: 0.75rem var(--gutter) 0; }
+    .strip { display: flex; gap: 2px; height: 3rem; }
+    .strip > * {
+      flex: var(--n) 1 0;
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      overflow: hidden;
+      text-align: left;
       font-size: 0.875rem;
-      cursor: pointer;
-      touch-action: manipulation;
+      line-height: 1.25;
+      white-space: nowrap;
     }
-    .views button:hover { background: #ededed; }
-    .views button:focus-visible, .table-wrap:focus-visible { outline: 2px solid #31688e; outline-offset: 2px; }
+    .strip > :first-child { border-radius: 0.375rem 0 0 0.375rem; }
+    .strip > :last-child { border-radius: 0 0.375rem 0.375rem 0; }
+    .strip b, .strip > * > span { display: block; padding: 0 0.5rem; }
+    .strip .rest { display: flex; flex-direction: column; justify-content: center; background: var(--land); }
+    .strip .tight > * { visibility: hidden; }
 
-    .hint, .scale, .legend { display: none; }
+    /* Map */
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+    .toolbar h2 { margin-right: auto; }
+    .group { display: flex; }
+    .group button {
+      min-width: 2.5rem;
+      min-height: 2.25rem;
+      padding: 0 0.875rem;
+      border: 1px solid #8b93a7;
+      background: #fff;
+    }
+    .group button + button { margin-left: -1px; }
+    .group button:first-child { border-radius: 0.375rem 0 0 0.375rem; }
+    .group button:last-child { border-radius: 0 0.375rem 0.375rem 0; }
+    .group button:hover { background: #edf1fa; }
+    .group button[aria-pressed="true"] { color: #fff; background: var(--cobalt); border-color: var(--cobalt); }
+    .group button:focus-visible { position: relative; z-index: 1; }
 
-    table { width: 100%; border-collapse: collapse; font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
-    th, td { padding: 0.1875rem 0.5rem; border: 1px solid #808080; text-align: left; }
-    th { position: sticky; top: 0; background: #ededed; font-weight: 400; color: #000; }
-    th:nth-child(1) { width: 12%; }
-    th:nth-child(3) { width: 30%; }
+    #map { position: relative; margin-top: 0.5rem; overflow: hidden; }
+    #map svg { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; user-select: none; -webkit-user-select: none; }
+    #map svg:active { cursor: grabbing; }
+    .country { fill: var(--land); stroke: #fff; stroke-width: 0.7px; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+    .has, .dot { cursor: pointer; }
+    .dot { stroke: #fff; stroke-width: 1.5px; }
+    .ring { fill: none; stroke: var(--gold); stroke-width: 3px; vector-effect: non-scaling-stroke; stroke-linejoin: round; pointer-events: none; }
+    .dot.on { stroke: var(--gold); stroke-width: 3px; }
+    .label { font-size: 0.8125rem; font-weight: 600; text-anchor: middle; pointer-events: none; }
+    #tip {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: max-content;
+      max-width: 15rem;
+      padding: 0.5rem 0.75rem;
+      border-radius: 0.375rem;
+      color: #fff;
+      background: var(--ink);
+      box-shadow: 0 2px 10px rgb(22 32 58 / 0.3);
+      font-size: 0.875rem;
+      pointer-events: none;
+    }
+    #tip b { display: block; font-size: 1rem; }
+    #tip[hidden] { display: none; }
 
-    /* Wide screens: everything fits one screen, only the table scrolls */
+    .scale { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.875rem; margin-top: 0.5rem; font-size: 0.875rem; color: var(--muted); }
+    .scale span { display: inline-flex; align-items: center; gap: 0.375rem; }
+    .scale i { width: 1.125rem; height: 0.875rem; border-radius: 2px; }
+    .hint { display: none; margin: 0.5rem 0 0; font-size: 0.875rem; color: var(--muted); }
+
+    /* List */
+    table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+    th { position: sticky; top: 0; z-index: 1; padding: 0.375rem 0.5rem; font-size: 0.8125rem; font-weight: 400; color: var(--muted); text-align: left; background: #fff; box-shadow: 0 1px var(--line); }
+    td { padding: 0.375rem 0.5rem; border-bottom: 1px solid var(--line); }
+    .num { width: 1%; text-align: right; white-space: nowrap; }
+    td:first-child, td:last-child { color: var(--muted); }
+    td:nth-child(3) { font-weight: 600; }
+    td button { display: block; width: 100%; padding: 0; border: 0; background: none; text-align: left; }
+    td button::after { content: ""; display: block; height: 0.3125rem; width: max(3px, var(--w)); margin-top: 0.1875rem; border-radius: 0 0.1875rem 0.1875rem 0; background: var(--c); }
+    tbody tr { cursor: pointer; }
+    tbody tr:hover { background: #f1f4fb; }
+    tbody tr.on { background: #fbf0d8; }
+
+    footer { padding: 0.5rem var(--gutter) 0.75rem; font-size: 0.875rem; color: var(--muted); }
+
+    /* Wide screens: everything fits one screen, only the list scrolls */
     @media (min-width: 1025px) and (min-height: 561px) and (min-aspect-ratio: 1/1) {
       /* Everything is sized in rem, so this scales the page up on 2K/4K screens */
       html { font-size: max(100%, min(1.1vw, 1.9vh)); }
-      body {
-        height: 100vh;
-        display: grid;
-        grid-template: auto minmax(0, 11fr) minmax(0, 9fr) auto / minmax(0, 6fr) minmax(0, 4fr);
-        gap: 0.75rem 2.5rem;
-        padding: 0.75rem 1rem 0.5rem;
-      }
-      h1, footer { grid-column: 1 / -1; }
-      .panel { display: flex; flex-direction: column; }
-      .panel-map { grid-row: 2 / 4; }
-      .chart { flex: 1; }
-      .table-wrap { flex: 1; min-height: 0; margin-top: 0.375rem; overflow: auto; }
+      body { height: 100vh; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; }
+      main { display: grid; grid-template-columns: minmax(0, 1fr) 23rem; gap: 2rem; padding: 1rem var(--gutter) 0; }
+      .panel { display: flex; flex-direction: column; min-height: 0; }
+      h2 { line-height: 2.25rem; }
+      #map { flex: 1; }
+      .table-wrap { flex: 1; min-height: 0; margin-top: 0.5rem; overflow: auto; }
+      #map svg { touch-action: none !important; }
     }
 
     /* Phones, tablets, portrait monitors, very short windows: one column, the page scrolls */
     @media (max-width: 1024px), (max-height: 560px), (max-aspect-ratio: 1/1) {
-      body {
-        max-width: 60rem;
-        margin: 0 auto;
-        padding: 1rem max(0.75rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) max(0.75rem, env(safe-area-inset-left));
-      }
-      h1 { font-size: 1.5rem; }
-      h2 { font-size: 1.125rem; margin-bottom: 0.5rem; }
-      .panel { margin-top: 1.5rem; }
-      #map { aspect-ratio: 16 / 10; max-height: 80vh; max-height: 80svh; }
-      #pie { width: min(100%, 24rem); aspect-ratio: 1; margin: 0 auto; }
-      .views button { min-height: 2.75rem; }
-      table { font-size: 0.9375rem; }
-      th, td { padding: 0.5rem 0.625rem; }
-      footer { margin-top: 1.5rem; }
-
-      .scale { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.75rem; font-size: 0.8125rem; }
-      .legend {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5rem), 1fr));
-        gap: 0.375rem 1.25rem;
-        max-width: 48rem;
-        margin: 1rem auto 0;
-        padding: 0;
-        list-style: none;
-        font-size: 0.875rem;
-      }
-      .legend li { display: flex; align-items: center; gap: 0.5rem; }
-      .legend i { flex: none; width: 0.875rem; height: 0.875rem; }
-      .legend span:last-child { margin-left: auto; font-variant-numeric: tabular-nums; }
-      .scale-bar { flex: 1; height: 0.75rem; border: 1px solid #444; }
+      h1 { font-size: 1.625rem; }
+      main { max-width: 64rem; margin: 0 auto; padding: 1.25rem var(--gutter) 0; }
+      .panel + .panel { margin-top: 2rem; }
+      .group button { min-width: 2.75rem; min-height: 2.75rem; }
+      .panel-map h2 { flex-basis: 100%; }
+      .toolbar .group:last-child { margin-left: auto; }
+      #map { aspect-ratio: 16 / 9; max-height: 80vh; max-height: 80svh; width: 100%; scroll-margin-top: 1rem; }
+      td { padding-block: 0.625rem; }
+      /* One finger scrolls the page, two fingers control the map */
+      #map svg { touch-action: pan-x pan-y !important; }
     }
-
-    /* Large portrait screens: fill the width instead of leaving wide margins */
     @media (min-width: 1025px) and (max-aspect-ratio: 1/1) {
       html { font-size: max(100%, 1.55vw); }
     }
-
-    @media (pointer: coarse) {
-      /* One finger scrolls the page, two fingers control the map */
-      #map, #map * { touch-action: pan-x pan-y !important; }
-      .hint { display: block; margin: 0.5rem 0 0; text-align: center; font-size: 0.8125rem; color: #595959; }
+    @media (max-width: 1024px) and (pointer: coarse), (max-height: 560px) and (pointer: coarse), (max-aspect-ratio: 1/1) and (pointer: coarse) {
+      .hint { display: block; }
+    }
+    @media (max-width: 480px) {
+      #map { aspect-ratio: 3 / 2; }
+      .strip > * { font-size: 0.8125rem; }
+      .strip .wide { display: none; }
+    }
+    @media (max-width: 310px) {
+      header svg { display: none; }
+      h1 { font-size: 1.375rem; }
+      th, td { padding-inline: 0.1875rem; }
+      table { font-size: 0.875rem; }
+      td button { overflow-wrap: anywhere; }
+      .group button { padding: 0 0.5rem; }
     }
   </style>
 </head>
 
 <body>
-  <h1>Náprstky: přehled států</h1>
+  <header>
+    <svg viewBox="0 0 60 70" aria-hidden="true">
+      <defs>
+        <linearGradient id="porcelain"><stop offset="0" stop-color="#fff" /><stop offset=".6" stop-color="#f3f6fd" /><stop offset="1" stop-color="#b4c5e8" /></linearGradient>
+        <clipPath id="body"><path d="M15 15Q17 3 30 3t15 12l8 45q0 7-23 7T7 60z" /></clipPath>
+      </defs>
+      <g clip-path="url(#body)">
+        <path fill="url(#porcelain)" d="M0 0h60v70H0z" />
+        <g fill="#2c5db4">
+          <circle cx="23" cy="10" r="1.300" /><circle cx="30" cy="8.500" r="1.300" /><circle cx="37" cy="10" r="1.300" />
+          <circle cx="20" cy="15.500" r="1.300" /><circle cx="26.500" cy="14" r="1.300" /><circle cx="33.500" cy="14" r="1.300" /><circle cx="40" cy="15.500" r="1.300" />
+          <path d="M30 27c5 4 5 10 0 13-5-3-5-9 0-13zM28 41c-6-7-12-6-14-3 4 5 9 6 14 3zm4 0c6-7 12-6 14-3-4 5-9 6-14 3zM28.500 43c-7 0-10 4-10 7 5 1 9-2 10-7zm3 0c7 0 10 4 10 7-5 1-9-2-10-7z" />
+        </g>
+        <path fill="none" stroke="#2c5db4" stroke-width="1.500" d="M10 20q20 7 40 0" />
+        <path fill="none" stroke="#e0a83a" stroke-width="5" d="M4 58q26 9 52 0" />
+      </g>
+    </svg>
+    <div>
+      <h1>Náprstky: přehled států</h1>
+      <p id="summary"></p>
+    </div>
+  </header>
 
-  <section class="panel panel-map">
-    <h2>Světová mapa</h2>
-    <div id="map" class="chart"></div>
-    <div class="scale">
-      <span>Počet</span><span id="scale-min"></span>
-      <span class="scale-bar" id="scale-bar"></span>
-      <span id="scale-max"></span>
-    </div>
-    <div class="views">
-      <button type="button" data-view="world">Svět</button>
-      <button type="button" data-view="europe">Evropa</button>
-    </div>
-    <p class="hint">Mapu posunete a přiblížíte dvěma prsty, klepnutím na stát zobrazíte počet.</p>
+  <section class="share" aria-label="Podíl států">
+    <div class="strip" id="strip"></div>
   </section>
 
-  <section class="panel">
-    <h2>Podíl států</h2>
-    <div id="pie" class="chart"></div>
-    <ul id="legend" class="legend"></ul>
-  </section>
+  <main>
+    <section class="panel panel-map">
+      <div class="toolbar">
+        <h2>Světová mapa</h2>
+        <div class="group" role="group" aria-label="Výřez mapy">
+          <button type="button" data-view="world" aria-pressed="true">Svět</button>
+          <button type="button" data-view="europe" aria-pressed="false">Evropa</button>
+        </div>
+        <div class="group" role="group" aria-label="Přiblížení mapy">
+          <button type="button" data-zoom="0.5" aria-label="Oddálit">−</button>
+          <button type="button" data-zoom="2" aria-label="Přiblížit">+</button>
+        </div>
+      </div>
+      <div id="map"><div id="tip" role="status" hidden></div></div>
+      <div class="scale" id="scale"></div>
+      <p class="hint">Klepněte na stát. Mapu posunete a přiblížíte dvěma prsty.</p>
+    </section>
 
-  <section class="panel">
-    <h2 id="table-title">List všech států</h2>
-    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="table-title">
-      <table>
-        <thead><tr><th scope="col">#</th><th scope="col">Stát</th><th scope="col">Počet</th></tr></thead>
-        <tbody id="rows"></tbody>
-      </table>
-    </div>
-  </section>
+    <section class="panel">
+      <h2 id="table-title">Všechny státy</h2>
+      <div class="table-wrap" tabindex="0" role="region" aria-labelledby="table-title">
+        <table>
+          <thead><tr><th scope="col" class="num">#</th><th scope="col">Stát</th><th scope="col" class="num">Počet</th><th scope="col" class="num">Podíl</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
 
   <footer>data z prosince 2025</footer>
 
   <script>
-    const locations = [
-      "Czechia","Turkey","Poland","Greece","Croatia","Italy","Bulgaria","Egypt","United States","Spain",
-      "Austria","Hungary","Tunisia","Belgium","Slovakia","Portugal","Netherlands","Malta","Qatar",
-      "Bosnia and Herzegovina","Mauritius","Romania","Saudi Arabia","Slovenia","Kenya","Finland",
-      "United Kingdom","Estonia","Norway","Latvia","Lithuania","Australia"
-    ];
-    const counts = [203,39,20,18,15,12,8,8,8,7,7,7,4,3,3,3,3,3,3,3,2,2,2,2,2,2,2,2,1,1,1,1];
+    // Data: ISO country code, Czech name, number of thimbles
+    const rows = [
+      ["CZ", "Česká republika", 203],
+      ["TR", "Turecko", 39],
+      ["PL", "Polsko", 20],
+      ["GR", "Řecko", 18],
+      ["HR", "Chorvatsko", 15],
+      ["IT", "Itálie", 12],
+      ["BG", "Bulharsko", 8],
+      ["EG", "Egypt", 8],
+      ["US", "USA", 8],
+      ["ES", "Španělsko", 7],
+      ["AT", "Rakousko", 7],
+      ["HU", "Maďarsko", 7],
+      ["TN", "Tunisko", 4],
+      ["BE", "Belgie", 3],
+      ["SK", "Slovensko", 3],
+      ["PT", "Portugalsko", 3],
+      ["NL", "Nizozemí", 3],
+      ["MT", "Malta", 3],
+      ["QA", "Katar", 3],
+      ["BA", "Bosna a Hercegovina", 3],
+      ["MU", "Mauricius", 2],
+      ["RO", "Rumunsko", 2],
+      ["SA", "Saudská Arábie", 2],
+      ["SI", "Slovinsko", 2],
+      ["KE", "Keňa", 2],
+      ["FI", "Finsko", 2],
+      ["GB", "Velká Británie", 2],
+      ["EE", "Estonsko", 2],
+      ["NO", "Norsko", 1],
+      ["LV", "Lotyšsko", 1],
+      ["LT", "Litva", 1],
+      ["AU", "Austrálie", 1]
+    ].map(([id, name, count]) => ({ id, name, count })).sort((a, b) => b.count - a.count);
 
-    // English -> Czech labels (fallback to EN if missing)
-    const enToCz = {
-      "Czechia":"Česká republika",
-      "Turkey":"Turecko",
-      "Poland":"Polsko",
-      "Greece":"Řecko",
-      "Croatia":"Chorvatsko",
-      "Italy":"Itálie",
-      "Bulgaria":"Bulharsko",
-      "Egypt":"Egypt",
-      "United States":"USA",
-      "Spain":"Španělsko",
-      "Austria":"Rakousko",
-      "Hungary":"Maďarsko",
-      "Tunisia":"Tunisko",
-      "Belgium":"Belgie",
-      "Slovakia":"Slovensko",
-      "Portugal":"Portugalsko",
-      "Netherlands":"Nizozemí",
-      "Malta":"Malta",
-      "Qatar":"Katar",
-      "Bosnia and Herzegovina":"Bosna a Hercegovina",
-      "Mauritius":"Mauricius",
-      "Romania":"Rumunsko",
-      "Saudi Arabia":"Saudská Arábie",
-      "Slovenia":"Slovinsko",
-      "Kenya":"Keňa",
-      "Finland":"Finsko",
-      "United Kingdom":"Velká Británie",
-      "Estonia":"Estonsko",
-      "Norway":"Norsko",
-      "Latvia":"Lotyšsko",
-      "Lithuania":"Litva",
-      "Australia":"Austrálie"
+    // Color classes: Czechia has 5x more than anyone else, so an even scale would hide all other differences
+    const classes = [
+      { from: 1, color: "#98b8ec" },
+      { from: 2, color: "#7299dd" },
+      { from: 5, color: "#4b7bcc" },
+      { from: 10, color: "#2c5db4" },
+      { from: 20, color: "#1b4394" },
+      { from: 50, color: "#0b2460" }
+    ];
+    const classOf = count => classes.filter(c => count >= c.from).pop();
+    const colorOf = count => classOf(count).color;
+    const inkOn = count => count >= 5 ? "#fff" : "#16203a";
+
+    const total = rows.reduce((sum, r) => sum + r.count, 0);
+    const byId = new Map(rows.map(r => [r.id, r]));
+    const share = n => (100 * n / total).toLocaleString("cs", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " %";
+    const thimbles = n => n + (n === 1 ? " náprstek" : n < 5 ? " náprstky" : " náprstků");
+    const el = (tag, text, cls) => {
+      const e = document.createElement(tag);
+      if (text != null) e.textContent = text;
+      if (cls) e.className = cls;
+      return e;
     };
 
-    // Same colors for map, scale and table: Viridis palette
-    const viridis = [
-      "#440154","#482878","#3e4989","#31688e",
-      "#26828e","#1f9e89","#35b779","#6ece58",
-      "#b5de2b","#fde725"
-    ];
+    document.getElementById("summary").textContent = `${thimbles(total)} ze ${rows.length} států světa`;
 
-    const rows = locations
-      .map((en, i) => ({ cz: enToCz[en] || en, count: counts[i] }))
-      .sort((a, b) => b.count - a.count);
+    // Share strip: four biggest countries + the rest
+    const strip = document.getElementById("strip");
+    const biggest = rows.slice(0, 4);
+    const rest = rows.slice(4);
+    biggest.forEach(r => {
+      const b = el("button");
+      b.type = "button";
+      b.dataset.id = r.id;
+      b.title = `${r.name}: ${share(r.count)}`;
+      b.style.cssText = `--n:${r.count};background:${colorOf(r.count)};color:${inkOn(r.count)}`;
+      b.append(el("b", r.name), el("span", share(r.count)));
+      strip.append(b);
+    });
+    const restCount = rest.reduce((sum, r) => sum + r.count, 0);
+    const restEl = el("div", null, "rest");
+    restEl.style.setProperty("--n", restCount);
+    const restName = el("b", `Dalších ${rest.length}`);
+    restName.append(el("span", " států", "wide"));
+    restEl.append(restName, el("span", share(restCount)));
+    strip.append(restEl);
+    // Hide labels that do not fit their segment
+    new ResizeObserver(() => {
+      for (const seg of strip.children) {
+        seg.classList.toggle("tight", [...seg.children].some(c => c.scrollWidth > c.clientWidth + 1));
+      }
+    }).observe(strip);
 
-    const minVal = Math.min(...counts);
-    const maxVal = Math.max(...counts);
-
-    function valueToColor(v) {
-      const t = (v - minVal) / ((maxVal - minVal) || 1);
-      return viridis[Math.round(t * (viridis.length - 1))];
-    }
-
-    function textColor(hex) {
-      const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
-      return 0.2126*r + 0.7152*g + 0.0722*b < 140 ? "white" : "black";
-    }
-
-    // Table (ALL states) and scale: plain HTML, visible before Plotly loads
+    // List of all countries
     const tbody = document.getElementById("rows");
     rows.forEach((r, i) => {
       const tr = tbody.insertRow();
-      [i + 1, r.cz, r.count].forEach((value, col) => {
-        const td = tr.insertCell();
-        td.textContent = value;
-        if (col > 0) {
-          td.style.backgroundColor = valueToColor(r.count);
-          td.style.color = textColor(valueToColor(r.count));
-        }
-      });
+      tr.dataset.id = r.id;
+      const name = el("button", r.name);
+      name.type = "button";
+      name.style.cssText = `--w:${100 * r.count / rows[0].count}%;--c:${colorOf(r.count)}`;
+      const rank = tr.insertCell();
+      rank.textContent = i + 1;
+      tr.insertCell().append(name);
+      const count = tr.insertCell();
+      count.textContent = r.count;
+      const part = tr.insertCell();
+      part.textContent = share(r.count);
+      rank.className = count.className = part.className = "num";
     });
-    document.getElementById("scale-min").textContent = minVal;
-    document.getElementById("scale-max").textContent = maxVal;
-    document.getElementById("scale-bar").style.background = `linear-gradient(to right, ${viridis.join(",")})`;
+
+    // Map legend
+    const scale = document.getElementById("scale");
+    scale.append(el("span", "Počet náprstků:"));
+    [{ from: 0, color: "var(--land)" }, ...classes].forEach((c, i) => {
+      const next = classes[i];
+      const text = c.from === 0 ? "žádný" : !next ? `${c.from} a více` : next.from - 1 === c.from ? c.from : `${c.from}–${next.from - 1}`;
+      const item = el("span");
+      const swatch = el("i");
+      swatch.style.background = c.color;
+      item.append(swatch, String(text));
+      scale.append(item);
+    });
   </script>
 
-  <script>window.PlotlyConfig = {MathJaxConfig: 'local'};</script>
-  <script src="https://cdn.plot.ly/plotly-2.4.1.min.js"></script>
+  <script src="lib/d3.min.js"></script>
+  <script src="lib/topojson-client.min.js"></script>
+  <script src="lib/world.js"></script>
   <script>
     // Keep in sync with the media query in CSS
     const compact = window.matchMedia("(max-width: 1024px), (max-height: 560px), (max-aspect-ratio: 1/1)");
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
     const mapEl = document.getElementById("map");
-    const pieEl = document.getElementById("pie");
+    const tip = document.getElementById("tip");
+    const MIN_DOT = 12; // countries smaller than this many pixels get a dot
 
-    // Chart text follows the root font size set in CSS
-    const textScale = () => parseFloat(getComputedStyle(document.documentElement).fontSize) / 16;
+    const countries = topojson.feature(WORLD, WORLD.objects.countries).features;
+    const europe = { type: "MultiPoint", coordinates: [[-10, 36], [-10, 58], [42, 36], [30, 66], [12, 66]] };
+    const projection = d3.geoNaturalEarth1().rotate([-11, 0]); // keeps Chukotka in one piece
+    const path = d3.geoPath(projection);
 
-    const views = {
-      world: { scale: 1, lon: 0, lat: 0 },
-      europe: { scale: 4.5, lon: 14, lat: 50 }
-    };
+    const svg = d3.select(mapEl).insert("svg", "#tip").attr("role", "img")
+      .attr("aria-label", "Mapa světa, státy obarvené podle počtu náprstků. Stejná data jsou v seznamu států.");
+    const world = svg.append("g");
+    const shapes = world.selectAll("path").data(countries).join("path")
+      .attr("class", d => byId.has(d.id) ? "country has" : "country")
+      .style("fill", d => byId.has(d.id) ? colorOf(byId.get(d.id).count) : null);
+    shapes.each(function (d) { d.shape = this; });
+    const ring = world.append("path").attr("class", "ring");
+    const owned = countries.filter(d => byId.has(d.id));
+    const dots = svg.append("g").selectAll("circle").data(owned.filter(d => d3.geoArea(d) < 0.0004)).join("circle")
+      .attr("class", "dot").attr("r", 6).style("fill", d => colorOf(byId.get(d.id).count));
+    const labels = svg.append("g").selectAll("text").data(owned).join("text")
+      .attr("class", "label").attr("dy", "0.35em")
+      .style("fill", d => inkOn(byId.get(d.id).count)).text(d => byId.get(d.id).name);
+
+    let width = 0, height = 0, t = d3.zoomIdentity;
+    let view = "world";     // "world", "europe", a country code, or null after manual zooming
+    let selected = null;    // country feature picked by click
+    let hovered = null;     // country feature under the mouse
+    let pointer = null;
+
+    // Biggest part of each country: label and zoom target (mainland France, not Guiana)
+    function mainPart(d) {
+      if (d.geometry.type === "Polygon") return d.geometry;
+      const parts = d.geometry.coordinates.map(coordinates => ({ type: "Polygon", coordinates }));
+      return parts[d3.maxIndex(parts, p => path.area(p))];
+    }
+
+    const zoom = d3.zoom()
+      .scaleExtent([1, 40])
+      // In the one-column layout leave one finger and the plain wheel to page scrolling
+      .filter(e => {
+        if (e.touches) return !compact.matches || e.touches.length > 1;
+        if (e.type === "wheel") return !compact.matches || e.ctrlKey;
+        return !e.button;
+      })
+      .on("zoom", e => {
+        t = e.transform;
+        if (e.sourceEvent) setView(null);
+        place();
+      });
+    svg.call(zoom).on("dblclick.zoom", null);
 
     function setView(name) {
-      const v = views[name];
-      Plotly.relayout(mapEl, {
-        "geo.projection.scale": v.scale,
-        "geo.projection.rotation.lon": v.lon,
-        "geo.center.lon": v.lon,
-        "geo.center.lat": v.lat
-      });
+      view = name;
+      document.querySelectorAll("[data-view]").forEach(b => b.setAttribute("aria-pressed", b.dataset.view === name));
     }
 
-    function drawMap() {
-      const k = textScale();
-      const geo = mapEl.layout ? mapEl.layout.geo : {
-        projection: { type: "natural earth" },
-        showcoastlines: true,
-        showcountries: true
-      };
-      Plotly.react(mapEl, [{
-        type: "choropleth",
-        locationmode: "country names",
-        locations,
-        z: counts,
-        colorscale: viridis.map((c, i) => [i / (viridis.length - 1), c]),
-        showscale: !compact.matches,
-        colorbar: { len: 0.75, thickness: 14 * k, title: { text: "Počet" } },
-        hovertemplate: "<b>%{location}</b><br>Počet: %{z}<extra></extra>"
-      }], {
-        dragmode: "pan",
-        font: { size: 12 * k },
-        hoverlabel: { font: { size: 13 * k } },
-        geo,
-        margin: compact.matches ? { t: 30, r: 0, b: 0, l: 0 } : { t: 10, r: 10, b: 10, l: 0 }
-      }, {
-        responsive: true,
-        scrollZoom: true,
-        displaylogo: false,
-        displayModeBar: true,
-        modeBarButtons: [["toImage", "resetGeo"]]
-      });
+    function target(name) {
+      if (name === "world") return d3.zoomIdentity;
+      const d = countries.find(c => c.id === name);
+      const [[x0, y0], [x1, y1]] = path.bounds(d ? d.main : europe);
+      const fill = d ? 0.45 : 1;
+      const k = Math.max(1, Math.min(d ? 14 : 40, fill * Math.min(width / (x1 - x0), height / (y1 - y0))));
+      return d3.zoomIdentity.translate(width / 2, height / 2).scale(k).translate(-(x0 + x1) / 2, -(y0 + y1) / 2);
     }
 
-    // Pie: TOP 12 + Ostatní
-    const topN = 12;
-    const slices = rows.slice(0, topN);
-    const otherSum = rows.slice(topN).reduce((s, r) => s + r.count, 0);
-    if (otherSum > 0) slices.push({ cz: "Ostatní", count: otherSum });
-
-    const total = rows.reduce((s, r) => s + r.count, 0);
-
-    function drawPie() {
-      const small = compact.matches;
-      const k = textScale();
-      Plotly.react(pieEl, [{
-        type: "pie",
-        hole: 0.35,
-        sort: false,
-        labels: slices.map(r => r.cz),
-        values: slices.map(r => r.count),
-        // Small slices have no room for labels here, the HTML legend lists them all
-        texttemplate: slices.map(r => small ? "%{percent}" : r.count / total > 0.08 ? "%{label}<br>%{percent}" : "%{label} %{percent}"),
-        textposition: small ? "inside" : "auto",
-        hovertemplate: "<b>%{label}</b><br>Počet: %{value}<br>Podíl: %{percent}<extra></extra>"
-      }], {
-        showlegend: false,
-        font: { size: 12 * k },
-        hoverlabel: { font: { size: 13 * k } },
-        uniformtext: small ? { mode: "hide", minsize: 11 * k } : {},
-        margin: small ? { t: 5, r: 5, b: 5, l: 5 } : { t: 10 * k, r: 5 * k, b: 25 * k, l: 115 * k }
-      }, { responsive: true, displayModeBar: false });
+    function go(name, animate = true) {
+      setView(name);
+      const s = animate && !calm.matches ? svg.transition().duration(700) : svg.interrupt();
+      s.call(zoom.transform, target(name));
     }
 
-    let drawn;
-    function draw() {
-      drawn = compact.matches + " " + textScale();
-      drawMap();
-      drawPie();
+    // Everything that keeps its size on screen while the map zooms
+    function place() {
+      world.attr("transform", t);
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+      dots.attr("transform", d => `translate(${t.apply(d.anchor)})`)
+        .attr("r", rem * 0.34)
+        .style("display", d => d.size * t.k < MIN_DOT ? null : "none");
+      labels.attr("transform", d => `translate(${t.apply(d.anchor)})`)
+        .style("display", d => labelFits(d, rem) ? null : "none");
+      placeTip();
     }
-    draw();
-    // Plotly refits the charts by itself, redraw only when layout or text size changes
-    window.addEventListener("resize", () => {
-      if (drawn !== compact.matches + " " + textScale()) draw();
+
+    // A label shows only when both its ends stay inside the country
+    function labelFits(d, rem) {
+      const half = byId.get(d.id).name.length * rem * 0.235 + 2;
+      if (d.label[0] * t.k < 2 * half || d.label[1] * t.k < rem * 1.6) return false;
+      const [x, y] = d.anchor;
+      return [-half, 0, half].every(dx => d.shape.isPointInFill(new DOMPoint(x + dx / t.k, y)));
+    }
+
+    function placeTip() {
+      const d = hovered || selected;
+      tip.hidden = !d;
+      if (!d) return;
+      const r = byId.get(d.id);
+      tip.replaceChildren(el("b", r ? r.name : d.properties.name),
+        r ? `${thimbles(r.count)}, ${share(r.count)} sbírky` : "zatím žádný náprstek");
+      const [x, y] = hovered ? pointer : t.apply(d.anchor);
+      const gap = hovered ? 14 : Math.min(d.half * t.k, height / 3) + 10;
+      const w = tip.offsetWidth, h = tip.offsetHeight;
+      const top = y - gap - h >= 0 ? y - gap - h : Math.min(y + gap, height - h);
+      tip.style.visibility = x < 0 || x > width || y < 0 || y > height ? "hidden" : "";
+      tip.style.transform = `translate(${Math.max(0, Math.min(width - w, x - w / 2))}px, ${Math.max(0, top)}px)`;
+    }
+
+    function mark() {
+      const d = hovered && byId.has(hovered.id) ? hovered : selected;
+      ring.attr("d", d ? path(d) : null);
+      dots.classed("on", c => c === d);
+      for (const tr of tbody.rows) tr.classList.toggle("on", !!d && tr.dataset.id === d.id);
+    }
+
+    function select(id, fly) {
+      selected = countries.find(d => d.id === id) || null;
+      hovered = null;
+      mark();
+      if (selected && fly) {
+        if (compact.matches) mapEl.scrollIntoView({ behavior: calm.matches ? "auto" : "smooth", block: "nearest" });
+        go(id);
+      } else {
+        const tr = [...tbody.rows].find(r => r.dataset.id === id);
+        const box = tbody.closest(".table-wrap");
+        if (tr && !compact.matches) box.scrollTo({ top: tr.offsetTop - box.clientHeight / 2, behavior: calm.matches ? "auto" : "smooth" });
+      }
+      placeTip();
+    }
+
+    // Nearest country with thimbles within a fingertip, so small ones can be hit
+    function nearest([x, y], reach) {
+      const [d, dist] = owned.map(d => {
+        const [ax, ay] = t.apply(d.anchor);
+        return [d, Math.hypot(ax - x, ay - y)];
+      }).reduce((a, b) => b[1] < a[1] ? b : a);
+      return dist <= reach ? d : null;
+    }
+
+    svg.on("pointermove pointerleave", e => {
+      if (e.pointerType !== "mouse") return;
+      const d = e.type === "pointerleave" || e.buttons ? null : d3.select(e.target).datum();
+      pointer = d3.pointer(e, mapEl);
+      const changed = d !== hovered;
+      hovered = d && d.id ? d : null;
+      if (changed) mark();
+      placeTip();
+    }).on("click", e => {
+      let d = d3.select(e.target).datum();
+      if (!d || !byId.has(d.id)) d = nearest(d3.pointer(e, mapEl), e.pointerType === "mouse" ? 0 : 22) || d;
+      select(d && d.id && !(selected && selected.id === d.id) ? d.id : null, false);
     });
 
-    // Legend for the one-column layout, with the colors Plotly assigned to the slices
-    pieEl.calcdata[0].forEach(slice => {
-      const li = document.createElement("li");
-      const swatch = document.createElement("i");
-      const name = document.createElement("span");
-      const share = document.createElement("span");
-      swatch.style.background = slice.color;
-      name.textContent = slice.label;
-      share.textContent = (100 * slice.v / total).toLocaleString("cs", { maximumFractionDigits: 1 }) + " %";
-      li.append(swatch, name, share);
-      document.getElementById("legend").append(li);
+    document.querySelectorAll("[data-view]").forEach(b => b.addEventListener("click", () => {
+      select(null);
+      go(b.dataset.view);
+    }));
+    document.querySelectorAll("[data-zoom]").forEach(b => b.addEventListener("click", () => {
+      setView(null);
+      svg.transition().duration(calm.matches ? 0 : 250).call(zoom.scaleBy, +b.dataset.zoom);
+    }));
+    tbody.addEventListener("click", e => select(e.target.closest("tr").dataset.id, true));
+    strip.addEventListener("click", e => {
+      const b = e.target.closest("button");
+      if (b) select(b.dataset.id, true);
     });
 
-    document.querySelectorAll("[data-view]").forEach(button =>
-      button.addEventListener("click", () => setView(button.dataset.view)));
-
-    // Hide one-finger moves from Plotly, otherwise the map blocks page scrolling
-    mapEl.addEventListener("touchmove", e => {
-      if (e.touches.length < 2) e.stopPropagation();
-    }, { capture: true, passive: true });
-
-    // Plotly hides the hover label on mousedown, so show it again after a tap
-    if (window.matchMedia("(pointer: coarse)").matches) {
-      mapEl.addEventListener("click", e => {
-        if (!e.target.closest(".geo")) return;
-        setTimeout(() => e.target.dispatchEvent(new MouseEvent("mousemove", {
-          bubbles: true, clientX: e.clientX, clientY: e.clientY
-        })), 100);
-      }, { capture: true });
-    }
+    // Fit the map to its box and keep the current view
+    new ResizeObserver(() => {
+      const w = mapEl.clientWidth, h = mapEl.clientHeight;
+      if (!w || !h || (w === width && h === height)) return;
+      const center = width ? projection.invert(t.invert([width / 2, height / 2])) : null;
+      [width, height] = [w, h];
+      projection.fitExtent([[2, 2], [w - 2, h - 2]], { type: "FeatureCollection", features: countries });
+      shapes.attr("d", path);
+      countries.forEach(d => {
+        d.main = mainPart(d);
+        const [[x0, y0], [x1, y1]] = path.bounds(d.main);
+        d.anchor = path.centroid(d.main);
+        d.label = [Math.min(x1 - x0, 1.25 * Math.sqrt(path.area(d.main))), y1 - y0];
+        d.half = (y1 - y0) / 2;
+        d.size = Math.max(x1 - x0, y1 - y0);
+      });
+      zoom.extent([[0, 0], [w, h]]).translateExtent([[0, 0], [w, h]]);
+      mark();
+      if (view) go(view, false);
+      else svg.call(zoom.transform, d3.zoomIdentity.translate(w / 2, h / 2).scale(t.k).translate(...projection(center).map(v => -v)));
+    }).observe(mapEl);
   </script>
 </body>
 </html>
