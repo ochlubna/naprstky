@@ -625,7 +625,7 @@
     });
     const lost = total - byId.get("CZ").count - abroad.reduce((sum, p) => sum + p.count, 0);
     document.getElementById("spots-note").textContent =
-      lost ? `Na mapě chybí ${thimbles(lost)} ze zahraničí, u kterých není jasné místo.` : "";
+      lost ? `Na mapě chybí ${thimbles(lost)} ze zahraničí, u kterých je pouze stát.` : "";
 
     const placed = places.reduce((sum, p) => sum + p.count, 0);
     const unplaced = byId.get("CZ").count - placed;
