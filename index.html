@@ -134,11 +134,6 @@
     .scale span { display: inline-flex; align-items: center; gap: 0.375rem; }
     .scale i { width: 1.125rem; height: 0.875rem; border-radius: 2px; }
     .hint { margin: 0.375rem 0 0; font-size: 0.875rem; color: var(--muted); }
-    .hint .touch { display: none; }
-    @media (pointer: coarse) {
-      .hint .touch { display: inline; }
-      .hint .mouse { display: none; }
-    }
     /* One finger scrolls the page, two fingers control the map */
     .map svg { touch-action: pan-x pan-y !important; }
 
@@ -282,7 +277,6 @@
       </div>
       <div id="cz-map" class="map"><div id="cz-tip" class="tip" role="status" hidden></div></div>
       <p class="hint" id="cz-note"></p>
-      <p class="hint"><span class="touch">Klepněte na puntík. Mapu posunete a přiblížíte dvěma prsty.</span><span class="mouse">Mapu posunete tažením, přiblížíte tlačítky nebo kolečkem s klávesou Ctrl.</span></p>
     </section>
 
     <section class="panel">
@@ -539,7 +533,7 @@
     const placed = places.reduce((sum, p) => sum + p.count, 0);
     const unplaced = byId.get("CZ").count - placed;
     document.getElementById("cz-note").textContent =
-      `Na mapě chybí ${unplaced} náprstků, u kterých není jasné místo.` : "");
+      unplaced ? `Na mapě chybí ${thimbles(unplaced)}, u kterých není jasné místo.` : "";
     const more = document.getElementById("more");
     more.textContent = `Zobrazit všech ${places.length} míst`;
     more.addEventListener("click", () => {
