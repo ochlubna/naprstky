@@ -19,8 +19,8 @@
     </g>
     <path fill="none" stroke="#1f4aa8" stroke-width="2" d="M12 19q20 7 40 0"/>
     <g fill="#1f4aa8">
-      <use href="#leaf" transform="translate(37 38) rotate(12)"/>
-      <use href="#leaf" transform="translate(27 38) scale(-1 1) rotate(12)"/>
+      <use href="#leaf" transform="translate(37 38) rotate(12) scale(.72)"/>
+      <use href="#leaf" transform="translate(27 38) scale(-1 1) rotate(12) scale(.72)"/>
       <use href="#leaf" transform="translate(34 42) rotate(48) scale(.75)"/>
       <use href="#leaf" transform="translate(30 42) scale(-1 1) rotate(48) scale(.75)"/>
     </g>
