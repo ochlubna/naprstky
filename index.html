@@ -139,6 +139,15 @@
     .map svg { touch-action: pan-x pan-y !important; }
 
     .region { fill: var(--land); stroke: #fff; stroke-width: 1.5px; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+    /* World map in the "Místa" mode: countries step back, dots come forward */
+    #map.spots .country.has { fill: #c6d6f3 !important; }
+    #map.spots .country.has.solid { fill: #7299dd !important; }
+    #map.spots .label, #map.spots .dot { display: none !important; }
+    #map:not(.spots) .place, #map:not(.spots) .place-label { display: none !important; }
+    #spot-table td:nth-child(3) { font-weight: 400; color: var(--muted); }
+    #spot-table td:nth-child(4) { font-weight: 600; color: var(--ink); }
+    [hidden] { display: none !important; }
+
     .river { fill: none; stroke: #b9cbea; stroke-width: 1.5px; vector-effect: non-scaling-stroke; stroke-linecap: round; }
     .place { fill: #2c5db4; stroke: #fff; stroke-width: 1.5px; cursor: pointer; }
     .place.on { fill: var(--cobalt); stroke: var(--gold); stroke-width: 3px; }
@@ -193,6 +202,7 @@
     }
     @media (max-width: 480px) {
       .map { aspect-ratio: 3 / 2; }
+      .group button { padding: 0 0.5rem; font-size: 0.9375rem; }
     }
     @media (max-width: 310px) {
       header img { display: none; }
@@ -224,6 +234,10 @@
     <section class="panel panel-map">
       <div class="toolbar">
         <h2>Světová mapa</h2>
+        <div class="group" role="group" aria-label="Co mapa ukazuje">
+          <button type="button" data-mode="countries" aria-pressed="true">Státy</button>
+          <button type="button" data-mode="spots" aria-pressed="false">Místa</button>
+        </div>
         <div class="group" role="group" aria-label="Výřez mapy">
           <button type="button" data-view="world" aria-pressed="true">Svět</button>
           <button type="button" data-view="europe" aria-pressed="false">Evropa</button>
@@ -235,14 +249,19 @@
       </div>
       <div id="map" class="map"><div id="tip" class="tip" role="status" hidden></div></div>
       <div class="scale" id="scale"></div>
+      <p class="hint" id="spots-note" hidden></p>
     </section>
 
     <section class="panel">
       <h2 id="table-title">Všechny státy</h2>
       <div class="table-wrap" tabindex="0" role="region" aria-labelledby="table-title">
-        <table>
+        <table id="country-table">
           <thead><tr><th scope="col" class="num">#</th><th scope="col">Stát</th><th scope="col" class="num">Počet</th><th scope="col" class="num">Podíl</th></tr></thead>
           <tbody id="rows"></tbody>
+        </table>
+        <table id="spot-table" hidden>
+          <thead><tr><th scope="col" class="num">#</th><th scope="col">Místo</th><th scope="col">Stát</th><th scope="col" class="num">Počet</th></tr></thead>
+          <tbody id="spots"></tbody>
         </table>
       </div>
     </section>
@@ -516,6 +535,98 @@
       count.textContent = p.count;
       rank.className = count.className = "num";
     });
+    // Places abroad: name, country code, latitude, longitude, number of thimbles
+    const abroad = [
+      ["Białka Tatrzańska", "PL", 49.391, 20.105, 9],
+      ["Side", "TR", 36.767, 31.39, 5],
+      ["Hintertux", "AT", 47.109, 11.677, 4],
+      ["Mallorca", "ES", 39.62, 2.98, 4],
+      ["Kos", "GR", 36.893, 27.288, 4],
+      ["Málaga", "ES", 36.72, -4.42, 3],
+      ["Dauhá", "QA", 25.285, 51.531, 3],
+      ["Alanya", "TR", 36.544, 31.999, 3],
+      ["New York", "US", 40.713, -74.006, 3],
+      ["Dubaj", "AE", 25.204, 55.271, 2],
+      ["Vídeň", "AT", 48.208, 16.373, 2],
+      ["Brusel", "BE", 50.847, 4.352, 2],
+      ["Rhodos", "GR", 36.435, 28.217, 2],
+      ["Thasos", "GR", 40.69, 24.66, 2],
+      ["Kréta", "GR", 35.24, 24.9, 2],
+      ["Zadar", "HR", 44.119, 15.231, 2],
+      ["Krk", "HR", 45.026, 14.575, 2],
+      ["Budapešť", "HU", 47.498, 19.04, 2],
+      ["Sardinie", "IT", 40.1, 9.05, 2],
+      ["Florencie", "IT", 43.77, 11.256, 2],
+      ["Krakov", "PL", 50.061, 19.937, 2],
+      ["Zakopane", "PL", 49.299, 19.949, 2],
+      ["Gdaňsk", "PL", 54.352, 18.647, 2],
+      ["Lisabon", "PT", 38.717, -9.139, 2],
+      ["Kemer", "TR", 36.602, 30.56, 2],
+      ["Florida", "US", 28.1, -81.6, 2],
+      ["Mostar", "BA", 43.343, 17.808, 1],
+      ["Sarajevo", "BA", 43.856, 18.413, 1],
+      ["Bruggy", "BE", 51.209, 3.225, 1],
+      ["Nesebar", "BG", 42.659, 27.736, 1],
+      ["Tallinn", "EE", 59.437, 24.745, 1],
+      ["Mojácar", "ES", 37.14, -1.851, 1],
+      ["La Manga", "ES", 37.64, -0.72, 1],
+      ["Barcelona", "ES", 41.389, 2.159, 1],
+      ["Alicante", "ES", 38.345, -0.481, 1],
+      ["Helsinky", "FI", 60.17, 24.938, 1],
+      ["Bonifacio", "FR", 41.387, 9.159, 1],
+      ["Londýn", "GB", 51.507, -0.128, 1],
+      ["Norfolk Broads", "GB", 52.72, 1.55, 1],
+      ["Alonissos", "GR", 39.146, 23.865, 1],
+      ["Korfu", "GR", 39.62, 19.92, 1],
+      ["Pieria", "GR", 40.25, 22.45, 1],
+      ["Petrčane", "HR", 44.18, 15.161, 1],
+      ["Rovinj", "HR", 45.081, 13.639, 1],
+      ["Crikvenica", "HR", 45.177, 14.693, 1],
+      ["Trogir", "HR", 43.517, 16.251, 1],
+      ["Pag", "HR", 44.445, 15.057, 1],
+      ["Zalakaros", "HU", 46.553, 17.126, 1],
+      ["Balaton", "HU", 46.85, 17.75, 1],
+      ["Eger", "HU", 47.902, 20.377, 1],
+      ["Stromboli", "IT", 38.793, 15.211, 1],
+      ["Bibione", "IT", 45.635, 13.035, 1],
+      ["Alghero", "IT", 40.558, 8.319, 1],
+      ["Sicílie", "IT", 37.55, 14.15, 1],
+      ["Pisa", "IT", 43.716, 10.397, 1],
+      ["Benátky", "IT", 45.438, 12.327, 1],
+      ["Tropea", "IT", 38.677, 15.897, 1],
+      ["Vilnius", "LT", 54.687, 25.28, 1],
+      ["Riga", "LV", 56.949, 24.106, 1],
+      ["Sutomore", "ME", 42.143, 19.047, 1],
+      ["Visla", "PL", 49.655, 18.859, 1],
+      ["Malbork", "PL", 54.036, 19.027, 1],
+      ["Bled", "SI", 46.369, 14.114, 1],
+      ["Lublaň", "SI", 46.051, 14.505, 1],
+      ["Žilina", "SK", 49.223, 18.74, 1],
+      ["Bratislava", "SK", 48.146, 17.107, 1],
+      ["Belek", "TR", 36.863, 31.055, 1],
+      ["Istanbul", "TR", 41.008, 28.978, 1],
+      ["Las Vegas", "US", 36.17, -115.14, 1],
+      ["Washington", "US", 38.895, -77.036, 1],
+      ["Miami", "US", 25.762, -80.192, 1]
+    ].map(([name, id, lat, lon, count]) => ({ name, id, lat, lon, count })).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, "cs"));
+    const spotRows = document.getElementById("spots");
+    abroad.forEach((p, i) => {
+      const tr = spotRows.insertRow();
+      const name = el("button", p.name);
+      name.type = "button";
+      name.style.cssText = `--w:${100 * p.count / abroad[0].count}%;--c:#2c5db4`;
+      const rank = tr.insertCell();
+      rank.textContent = i + 1;
+      tr.insertCell().append(name);
+      tr.insertCell().textContent = byId.get(p.id).name;
+      const count = tr.insertCell();
+      count.textContent = p.count;
+      rank.className = count.className = "num";
+    });
+    const lost = total - byId.get("CZ").count - abroad.reduce((sum, p) => sum + p.count, 0);
+    document.getElementById("spots-note").textContent =
+      lost ? `Na mapě chybí ${thimbles(lost)} ze zahraničí, u kterých není jasné místo.` : "";
+
     const placed = places.reduce((sum, p) => sum + p.count, 0);
     const unplaced = byId.get("CZ").count - placed;
     document.getElementById("cz-note").textContent =
@@ -554,7 +665,7 @@
     const MIN_DOT = 12; // countries smaller than this many pixels get a dot
 
     const countries = topojson.feature(WORLD, WORLD.objects.countries).features;
-    const europe = { type: "MultiPoint", coordinates: [[-10, 36], [-10, 58], [42, 36], [30, 66], [12, 66]] };
+    const europe = { type: "MultiPoint", coordinates: [[-10, 34.5], [-10, 58], [42, 34.5], [25, 34], [30, 66], [12, 66]] };
     const projection = d3.geoNaturalEarth1().rotate([-11, 0]); // keeps Chukotka in one piece
     const path = d3.geoPath(projection);
 
@@ -572,6 +683,16 @@
     const labels = svg.append("g").selectAll("text").data(owned).join("text")
       .attr("class", "label").attr("dy", "0.35em")
       .style("fill", d => inkOn(byId.get(d.id).count)).text(d => byId.get(d.id).name);
+
+    // "Místa" mode: dots for places. Czech ones have their own map below and join in only when zoomed in
+    const czech = countries.find(d => d.id === "CZ");
+    const spots = [...abroad, ...places.map(p => ({ ...p, id: "CZ" }))].sort((a, b) => b.count - a.count);
+    const spotDots = svg.append("g").selectAll("circle").data(spots).join("circle").attr("class", "place");
+    const spotLabels = svg.append("g").selectAll("text").data(spots).join("text")
+      .attr("class", "place-label").attr("dy", "0.35em").text(p => p.name);
+    let mode = "countries"; // or "spots"
+    let spot = null;        // place picked by click
+    let spotHover = null;   // place under the mouse
 
     let width = 0, height = 0, t = d3.zoomIdentity;
     let view = "world";     // "world", "europe", a country code, or null after manual zooming
@@ -616,8 +737,9 @@
       if (name === "world") return d3.zoomIdentity;
       const d = countries.find(c => c.id === name);
       const [[x0, y0], [x1, y1]] = path.bounds(d ? d.main : europe);
-      const fill = d ? 0.45 : 1;
-      const k = Math.max(1, Math.min(d ? 14 : 40, fill * Math.min(width / (x1 - x0), height / (y1 - y0))));
+      const close = mode === "spots"; // dots need more room than plain countries
+      const fill = !d ? 1 : close ? 0.85 : 0.45;
+      const k = Math.max(1, Math.min(d && !close ? 14 : 40, fill * Math.min(width / (x1 - x0), height / (y1 - y0))));
       return d3.zoomIdentity.translate(width / 2, height / 2).scale(k).translate(-(x0 + x1) / 2, -(y0 + y1) / 2);
     }
 
@@ -636,6 +758,84 @@
         .style("display", d => d.size * t.k < MIN_DOT ? null : "none");
       labels.attr("transform", d => `translate(${t.apply(d.anchor)})`)
         .style("display", d => labelFits(d, rem) ? null : "none");
+      if (mode === "spots") placeSpots(rem);
+      placeTip();
+    }
+
+    function placeSpots(rem) {
+      const near = czech.size * t.k > 220;
+      const size = Math.min(1, 0.45 + width / 1600) * (0.75 + Math.log2(t.k) * 0.1);
+      spots.forEach(p => {
+        [p.x, p.y] = t.apply(p.at);
+        p.r = rem * 0.32 * Math.sqrt(p.count) * size;
+        p.shown = p.id !== "CZ" || near;
+      });
+      czech.shape.classList.toggle("solid", !near);
+      spotDots.attr("cx", p => p.x).attr("cy", p => p.y).attr("r", p => p.r).style("display", p => p.shown ? null : "none");
+      placeLabels(spots.filter(p => p.shown), spotLabels, rem, width, height);
+    }
+
+    // Dot labels go from the biggest place down, each only where nothing is in the way
+    function placeLabels(items, labels, rem, width, height) {
+      const taken = items.map(p => [p.x - p.r, p.y - p.r, p.x + p.r, p.y + p.r]);
+      const free = b => b[0] > 2 && b[1] > 2 && b[2] < width - 2 && b[3] < height - 2 &&
+        !taken.some(o => o[0] < b[2] && o[2] > b[0] && o[1] < b[3] && o[3] > b[1]);
+      labels.each(function (p) {
+        const w = p.name.length * rem * 0.47 + 4, h = rem * 0.5, gap = p.r + 4;
+        const options = [
+          ["start", p.x + gap, p.y, p.x + gap, p.x + gap + w],
+          ["end", p.x - gap, p.y, p.x - gap - w, p.x - gap],
+          ["middle", p.x, p.y - gap - h, p.x - w / 2, p.x + w / 2],
+          ["middle", p.x, p.y + gap + h, p.x - w / 2, p.x + w / 2]
+        ];
+        const best = p.shown !== false && options.find(([, , y, x0, x1]) => free([x0, y - h, x1, y + h]));
+        this.style.display = best ? "" : "none";
+        if (!best) return;
+        const [anchor, x, y, x0, x1] = best;
+        taken.push([x0, y - h, x1, y + h]);
+        this.setAttribute("text-anchor", anchor);
+        this.setAttribute("x", x);
+        this.setAttribute("y", y);
+      });
+    }
+
+    // Closest dot within reach, so small dots are easy to hit
+    function closestDot(items, [x, y], reach) {
+      const best = d3.least(items, p => Math.hypot(p.x - x, p.y - y) - p.r);
+      return best && Math.hypot(best.x - x, best.y - y) - best.r <= reach ? best : null;
+    }
+
+    function setMode(name) {
+      mode = name;
+      const on = mode === "spots";
+      spot = spotHover = null;
+      mapEl.classList.toggle("spots", on);
+      document.querySelectorAll("[data-mode]").forEach(b => b.setAttribute("aria-pressed", b.dataset.mode === mode));
+      document.getElementById("scale").hidden = on;
+      document.getElementById("spots-note").hidden = !on;
+      document.getElementById("country-table").hidden = on;
+      document.getElementById("spot-table").hidden = !on;
+      document.getElementById("table-title").textContent = on ? "Místa v zahraničí" : "Všechny státy";
+      tbody.closest(".table-wrap").scrollTop = 0;
+      select(null);
+      place();
+    }
+
+    function selectSpot(p, fly) {
+      select(null);
+      spot = p;
+      mark();
+      if (p && fly) {
+        mapEl.scrollIntoView({ behavior: calm.matches ? "auto" : "smooth", block: "nearest" });
+        setView(null);
+        const k = Math.max(p.id === "US" ? 4 : 14, t.k);
+        svg.transition().duration(calm.matches ? 0 : 700)
+          .call(zoom.transform, d3.zoomIdentity.translate(width / 2, height / 2).scale(k).translate(-p.at[0], -p.at[1]));
+      } else if (p && !compact.matches) {
+        const tr = spotRows.rows[abroad.indexOf(p)];
+        const box = spotRows.closest(".table-wrap");
+        if (tr) box.scrollTo({ top: tr.offsetTop - box.clientHeight / 2, behavior: calm.matches ? "auto" : "smooth" });
+      }
       placeTip();
     }
 
@@ -648,14 +848,18 @@
     }
 
     function placeTip() {
-      const d = hovered || selected;
-      tip.hidden = !d;
-      if (!d) return;
-      const r = byId.get(d.id);
-      tip.replaceChildren(el("b", r ? r.name : d.properties.name),
-        r ? `${thimbles(r.count)}, ${share(r.count)} sbírky` : "zatím žádný náprstek");
-      const [x, y] = hovered ? pointer : t.apply(d.anchor);
-      const gap = hovered ? 14 : Math.min(d.half * t.k, height / 3) + 10;
+      const p = spotHover || (hovered ? null : spot);
+      const d = p ? null : hovered || selected;
+      tip.hidden = !p && !d;
+      if (tip.hidden) return;
+      const r = byId.get((p || d).id);
+      tip.replaceChildren(el("b", p ? p.name : r ? r.name : d.properties.name),
+        p ? `${thimbles(p.count)}, ${r.name}` : r ? `${thimbles(r.count)}, ${share(r.count)} sbírky` : "zatím žádný náprstek");
+      if (mode === "spots" && d === czech && czech.shape.classList.contains("solid")) {
+        tip.append(el("br"), "Místa jsou vidět po přiblížení.");
+      }
+      const [x, y] = p ? [p.x, p.y] : hovered ? pointer : t.apply(d.anchor);
+      const gap = p ? p.r + 10 : hovered ? 14 : Math.min(d.half * t.k, height / 3) + 10;
       const w = tip.offsetWidth, h = tip.offsetHeight;
       const top = y - gap - h >= 0 ? y - gap - h : Math.min(y + gap, height - h);
       tip.style.visibility = x < 0 || x > width || y < 0 || y > height ? "hidden" : "";
@@ -663,7 +867,10 @@
     }
 
     function mark() {
-      const d = hovered && byId.has(hovered.id) ? hovered : selected;
+      const p = spotHover || spot;
+      spotDots.classed("on", q => q === p);
+      abroad.forEach((q, i) => spotRows.rows[i].classList.toggle("on", q === p));
+      const d = p ? null : hovered && byId.has(hovered.id) ? hovered : selected;
       ring.attr("d", d ? path(d) : null);
       dots.classed("on", c => c === d);
       for (const tr of tbody.rows) tr.classList.toggle("on", !!d && tr.dataset.id === d.id);
@@ -671,7 +878,7 @@
 
     function select(id, fly) {
       selected = countries.find(d => d.id === id) || null;
-      hovered = null;
+      hovered = spot = spotHover = null;
       mark();
       if (selected && fly) {
         mapEl.scrollIntoView({ behavior: calm.matches ? "auto" : "smooth", block: "nearest" });
@@ -679,7 +886,7 @@
       } else {
         const tr = [...tbody.rows].find(r => r.dataset.id === id);
         const box = tbody.closest(".table-wrap");
-        if (tr && !compact.matches) box.scrollTo({ top: tr.offsetTop - box.clientHeight / 2, behavior: calm.matches ? "auto" : "smooth" });
+        if (tr && mode === "countries" && !compact.matches) box.scrollTo({ top: tr.offsetTop - box.clientHeight / 2, behavior: calm.matches ? "auto" : "smooth" });
       }
       placeTip();
     }
@@ -697,11 +904,18 @@
       if (e.pointerType !== "mouse") return;
       const d = e.type === "pointerleave" || e.buttons ? null : d3.select(e.target).datum();
       pointer = d3.pointer(e, mapEl);
-      const changed = d !== hovered;
-      hovered = d && d.id ? d : null;
+      const p = mode === "spots" && e.type !== "pointerleave" && !e.buttons ? closestDot(spots.filter(q => q.shown), pointer, 4) : null;
+      const next = !p && d && d.geometry && d.id ? d : null;
+      const changed = next !== hovered || p !== spotHover;
+      hovered = next;
+      spotHover = p;
       if (changed) mark();
       placeTip();
     }).on("click", e => {
+      if (mode === "spots") {
+        const p = closestDot(spots.filter(q => q.shown), d3.pointer(e, mapEl), e.pointerType === "mouse" ? 4 : 16);
+        if (p) return selectSpot(p === spot ? null : p, false);
+      }
       let d = d3.select(e.target).datum();
       if (!d || !byId.has(d.id)) d = nearest(d3.pointer(e, mapEl), e.pointerType === "mouse" ? 0 : 22) || d;
       select(d && d.id && !(selected && selected.id === d.id) ? d.id : null, false);
@@ -715,6 +929,8 @@
       setView(null);
       svg.transition().duration(calm.matches ? 0 : 250).call(zoom.scaleBy, +b.dataset.zoom);
     }));
+    document.querySelectorAll("[data-mode]").forEach(b => b.addEventListener("click", () => setMode(b.dataset.mode)));
+    spotRows.addEventListener("click", e => selectSpot(abroad[e.target.closest("tr").sectionRowIndex], true));
     tbody.addEventListener("click", e => select(e.target.closest("tr").dataset.id, true));
     strip.addEventListener("click", e => {
       const b = e.target.closest("button");
@@ -737,6 +953,7 @@
         d.half = (y1 - y0) / 2;
         d.size = Math.max(x1 - x0, y1 - y0);
       });
+      spots.forEach(p => { p.at = projection([p.lon, p.lat]); });
       zoom.extent([[0, 0], [w, h]]).translateExtent([[0, 0], [w, h]]);
       mark();
       if (view) go(view, false);
@@ -783,27 +1000,7 @@
       });
       dots.attr("cx", p => p.x).attr("cy", p => p.y).attr("r", p => p.r);
 
-      // Labels go from the biggest place down, each only where nothing is in the way
-      const taken = places.map(p => [p.x - p.r, p.y - p.r, p.x + p.r, p.y + p.r]);
-      const free = b => b[0] > 2 && b[1] > 2 && b[2] < width - 2 && b[3] < height - 2 &&
-        !taken.some(o => o[0] < b[2] && o[2] > b[0] && o[1] < b[3] && o[3] > b[1]);
-      labels.each(function (p) {
-        const w = p.name.length * rem * 0.47 + 4, h = rem * 0.5, gap = p.r + 4;
-        const spots = [
-          ["start", p.x + gap, p.y, p.x + gap, p.x + gap + w],
-          ["end", p.x - gap, p.y, p.x - gap - w, p.x - gap],
-          ["middle", p.x, p.y - gap - h, p.x - w / 2, p.x + w / 2],
-          ["middle", p.x, p.y + gap + h, p.x - w / 2, p.x + w / 2]
-        ];
-        const spot = spots.find(([, , y, x0, x1]) => free([x0, y - h, x1, y + h]));
-        this.style.display = spot ? "" : "none";
-        if (!spot) return;
-        const [anchor, x, y, x0, x1] = spot;
-        taken.push([x0, y - h, x1, y + h]);
-        this.setAttribute("text-anchor", anchor);
-        this.setAttribute("x", x);
-        this.setAttribute("y", y);
-      });
+      placeLabels(places, labels, rem, width, height);
       placeTip();
     }
 
@@ -846,12 +1043,7 @@
       }
     }
 
-    // Closest dot within reach, so small dots are easy to hit
-    function closest(e, reach) {
-      const [x, y] = d3.pointer(e, box);
-      const best = d3.least(places, p => Math.hypot(p.x - x, p.y - y) - p.r);
-      return Math.hypot(best.x - x, best.y - y) - best.r <= reach ? best : null;
-    }
+    const closest = (e, reach) => closestDot(places, d3.pointer(e, box), reach);
 
     svg.on("pointermove pointerleave", e => {
       if (e.pointerType !== "mouse") return;
