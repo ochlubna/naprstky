@@ -32,7 +32,7 @@ OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
 TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
 
-===== world.js (Natural Earth, public domain, via world-atlas) =====
+===== world.js, czechia.js (Natural Earth, public domain; world.js via world-atlas) =====
 
 Copyright 2013-2019 Michael Bostock
 
