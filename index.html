@@ -254,7 +254,6 @@
       </div>
       <div id="map" class="map"><div id="tip" class="tip" role="status" hidden></div></div>
       <div class="scale" id="scale"></div>
-      <p class="hint"><span class="touch">Klepněte na stát. Mapu posunete a přiblížíte dvěma prsty.</span><span class="mouse">Mapu posunete tažením, přiblížíte tlačítky nebo kolečkem s klávesou Ctrl.</span></p>
     </section>
 
     <section class="panel">
@@ -299,7 +298,7 @@
   </div>
   </main>
 
-  <footer>data z prosince 2025</footer>
+  <footer>Data z prosince 2025.</footer>
 
   <script>
     // Data: ISO country code, Czech name, number of thimbles
@@ -540,8 +539,7 @@
     const placed = places.reduce((sum, p) => sum + p.count, 0);
     const unplaced = byId.get("CZ").count - placed;
     document.getElementById("cz-note").textContent =
-      `${thimbles(placed)} z ${places.length} míst, větší puntík znamená víc náprstků.` +
-      (unplaced ? ` Na mapě chybí ${unplaced}, u kterých není jasné místo.` : "");
+      `Na mapě chybí ${unplaced} náprstků, u kterých není jasné místo.` : "");
     const more = document.getElementById("more");
     more.textContent = `Zobrazit všech ${places.length} míst`;
     more.addEventListener("click", () => {
