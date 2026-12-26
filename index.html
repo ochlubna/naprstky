@@ -56,7 +56,7 @@
 
     /* Share chart: areas are proportional to counts */
     .share { padding: 1.25rem var(--gutter) 0; }
-    .strip { display: flex; gap: 2px; height: 8rem; border-radius: 0.5rem; overflow: hidden; }
+    .strip { display: flex; gap: 2px; height: 9.75rem; border-radius: 0.5rem; overflow: hidden; }
     .strip .others { display: flex; flex-direction: column; gap: 2px; }
     .strip .line { display: flex; gap: 2px; }
     .strip .others, .strip .line, .cell { flex: var(--n) 1 0; }
@@ -76,6 +76,7 @@
     .cell > * { display: block; flex: none; padding: 0 0.625rem; }
     .cell.first { font-size: 1.125rem; }
     .cell.rest { background: var(--land); }
+    .cell.none { background: #cbc8c0; }
     .cell:focus-visible { outline-offset: -3px; }
     /* Narrower layouts, chosen in drawShare(): one-line cells, on phones with Czechia on top */
     .strip.dense { height: 10rem; }
@@ -161,9 +162,9 @@
     td:first-child, td:nth-child(4) { color: var(--muted); }
     td:nth-child(3) { font-weight: 600; }
     td button { display: block; width: 100%; padding: 0; border: 0; background: none; text-align: left; }
-    td button::after { content: ""; display: block; height: 0.3125rem; width: max(3px, var(--w)); margin-top: 0.1875rem; border-radius: 0 0.1875rem 0.1875rem 0; background: var(--c); }
-    tbody tr { cursor: pointer; }
-    tbody tr:hover { background: #f1f4fb; }
+    td button::after, td .bar::after { content: ""; display: block; height: 0.3125rem; width: max(3px, var(--w)); margin-top: 0.1875rem; border-radius: 0 0.1875rem 0.1875rem 0; background: var(--c); }
+    tbody tr:not(.none) { cursor: pointer; }
+    tbody tr:not(.none):hover { background: #f1f4fb; }
     tbody tr.on { background: #fbf0d8; }
 
     footer { padding: 0.5rem var(--gutter) 0.75rem; font-size: 0.875rem; color: var(--muted); }
@@ -338,6 +339,9 @@
       ["FR", "Francie", 1]
     ].map(([id, name, count]) => ({ id, name, count })).sort((a, b) => b.count - a.count);
 
+    // Thimbles with no place on them
+    const noPlace = 67;
+
     // Color classes: Czechia has 5x more than anyone else, so an even scale would hide all other differences
     const classes = [
       { from: 1, color: "#98b8ec" },
@@ -351,7 +355,8 @@
     const colorOf = count => classOf(count).color;
     const inkOn = count => count >= 5 ? "#fff" : "#16203a";
 
-    const total = rows.reduce((sum, r) => sum + r.count, 0);
+    const located = rows.reduce((sum, r) => sum + r.count, 0);
+    const total = located + noPlace;
     const byId = new Map(rows.map(r => [r.id, r]));
     const share = n => (100 * n / total).toLocaleString("cs", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " %";
     const thimbles = n => n + (n === 1 ? " náprstek" : n < 5 ? " náprstky" : " náprstků");
@@ -362,9 +367,9 @@
       return e;
     };
 
-    document.getElementById("summary").textContent = `${thimbles(total)} ze ${rows.length} států světa`;
+    document.getElementById("summary").textContent = `${thimbles(total)}, ${rows.length} států světa, ${noPlace}\u00a0bez\u00a0místa`;
 
-    // Share chart: Czechia against the nine next countries and the rest, in rows of cells
+    // Share chart: Czechia against the nine next countries, the rest and thimbles without a place, in rows of cells
     const strip = document.getElementById("strip");
     let shareMode;
     function shareCell(r, cls = "") {
@@ -391,10 +396,11 @@
       const lines = (mode === "wide" ? [2, 6, 1] : [2, 3, 4, 0]).map(size => rows.slice(used, used += size));
       const rest = rows.slice(used);
       lines.at(-1).push({ name: `Dalších ${rest.length} států`, count: sum(rest) });
+      lines.push([{ name: "Bez místa", count: noPlace, cls: "none" }]);
       lines.forEach(list => {
         const line = el("div", null, "line");
         line.style.setProperty("--n", sum(list));
-        line.append(...list.map(r => shareCell(r, r.id ? "" : "rest")));
+        line.append(...list.map(r => shareCell(r, r.id ? "" : r.cls || "rest")));
         others.append(line);
       });
       others.style.setProperty("--n", total - rows[0].count);
@@ -623,7 +629,7 @@
       count.textContent = p.count;
       rank.className = count.className = "num";
     });
-    const lost = total - byId.get("CZ").count - abroad.reduce((sum, p) => sum + p.count, 0);
+    const lost = located - byId.get("CZ").count - abroad.reduce((sum, p) => sum + p.count, 0);
     document.getElementById("spots-note").textContent =
       lost ? `Na mapě chybí ${thimbles(lost)} ze zahraničí, u kterých je pouze stát.` : "";
 
@@ -637,6 +643,21 @@
       placeRows.classList.add("all");
       more.hidden = true;
     });
+
+    // Last row of the country list: no rank, nothing to show on the map
+    {
+      const tr = tbody.insertRow();
+      tr.className = "none";
+      const name = el("div", "Bez místa", "bar");
+      name.style.cssText = `--w:${100 * noPlace / rows[0].count}%;--c:#a5a198`;
+      tr.insertCell();
+      tr.insertCell().append(name);
+      for (const text of [noPlace, share(noPlace)]) {
+        const td = tr.insertCell();
+        td.textContent = text;
+        td.className = "num";
+      }
+    }
 
     // Map legend
     const scale = document.getElementById("scale");
@@ -931,7 +952,10 @@
     }));
     document.querySelectorAll("[data-mode]").forEach(b => b.addEventListener("click", () => setMode(b.dataset.mode)));
     spotRows.addEventListener("click", e => selectSpot(abroad[e.target.closest("tr").sectionRowIndex], true));
-    tbody.addEventListener("click", e => select(e.target.closest("tr").dataset.id, true));
+    tbody.addEventListener("click", e => {
+      const { id } = e.target.closest("tr").dataset;
+      if (id) select(id, true);
+    });
     strip.addEventListener("click", e => {
       const b = e.target.closest("button");
       if (b) select(b.dataset.id, true);
