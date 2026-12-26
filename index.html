@@ -367,7 +367,7 @@
       return e;
     };
 
-    document.getElementById("summary").textContent = `${thimbles(total)}, ${rows.length} států světa, ${noPlace}\u00a0bez\u00a0místa`;
+    document.getElementById("summary").textContent = `${thimbles(total)}, ${rows.length} států světa`;
 
     // Share chart: Czechia against the nine next countries, the rest and thimbles without a place, in rows of cells
     const strip = document.getElementById("strip");
@@ -396,7 +396,7 @@
       const lines = (mode === "wide" ? [2, 6, 1] : [2, 3, 4, 0]).map(size => rows.slice(used, used += size));
       const rest = rows.slice(used);
       lines.at(-1).push({ name: `Dalších ${rest.length} států`, count: sum(rest) });
-      lines.push([{ name: "Bez místa", count: noPlace, cls: "none" }]);
+      lines.push([{ name: `Bez místa (${noPlace})`, count: noPlace, cls: "none" }]);
       lines.forEach(list => {
         const line = el("div", null, "line");
         line.style.setProperty("--n", sum(list));
